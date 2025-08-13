@@ -86,8 +86,8 @@ jobs:
             ./gradlew :assembleReleasePlugins --stacktrace
           else
             echo "Building Debug version for branch"
-            ./gradlew :app:assembleDebug --stacktrace --debug
-            ./gradlew :assembleDebugPlugins --stacktrace --debug
+            ./gradlew :app:assembleDebug --stacktrace
+            ./gradlew :assembleDebugPlugins --stacktrace
           fi
       
       # move plugin apks to app/build/outputs/apk/release
