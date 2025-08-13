@@ -68,6 +68,8 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         val buttonPressVibrationMilliseconds: ManagedPreference.PInt
         val buttonLongPressVibrationMilliseconds: ManagedPreference.PInt
 
+        val showCtrlKey = switch(R.string.show_ctrl_key, "show_ctrl_key", false)
+
         init {
             val (primary, secondary) = twinInt(
                 R.string.button_vibration_milliseconds,

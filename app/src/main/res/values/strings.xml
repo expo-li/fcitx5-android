@@ -8,6 +8,7 @@
     <string name="addons">Addons</string>
     <string name="conf">Configuration</string>
     <string name="global_options">Global Options</string>
+    <string name="show_ctrl_key">显示 Ctrl 键</string>
     <string name="behavior">Behavior</string>
     <string name="advanced">Advanced</string>
     <string name="ignore_sys_cursor">Ignore system cursor position</string>

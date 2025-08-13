@@ -175,6 +175,7 @@ class TextKeyboard(
                 LayoutSwitchKey("?123", ""),
                 CommaKey(0.1f, KeyDef.Appearance.Variant.Alternative),
                 LanguageKey(),
+                CtrlKey(),
                 SpaceKey(),
                 SymbolKey(".", 0.1f, KeyDef.Appearance.Variant.Alternative),
                 ReturnKey()
@@ -191,10 +192,16 @@ class TextKeyboard(
     val `return`: ImageKeyView by lazy { findViewById(R.id.button_return) }
 
     private val showLangSwitchKey = AppPrefs.getInstance().keyboard.showLangSwitchKey
+    private val showCtrlKey = AppPrefs.getInstance().keyboard.showCtrlKey
 
     @Keep
     private val showLangSwitchKeyListener = ManagedPreference.OnChangeListener<Boolean> { _, v ->
         updateLangSwitchKey(v)
+    }
+
+    @Keep
+    private val showCtrlKeyListener = ManagedPreference.OnChangeListener<Boolean> { _, v ->
+        updateCtrlKey(v)
     }
 
     private val keepLettersUppercase by AppPrefs.getInstance().keyboard.keepLettersUppercase
@@ -204,8 +211,10 @@ class TextKeyboard(
     }
 
     private var capsState: CapsState = CapsState.None
-    private var ctrlState: Boolean = false // Added ctrlState
+    private var ctrlState: Boolean = false
     private var punctuationMapping: Map<String, String> = mapOf()
+
+    private val ctrlKey by lazy { CtrlKey(R.id.button_ctrl) }
     
     // Coroutine Job for this instance to cancel collection on detach
     private var viewCollectJob: Job? = null
@@ -273,7 +282,7 @@ class TextKeyboard(
 
     private fun switchCtrlState() { // New function to toggle Ctrl state
         ctrlState = !ctrlState
-        // TODO: Update Ctrl key visual appearance
+        updateCtrlButtonIcon()
     }
 
     override fun onAttach() {
@@ -300,7 +309,9 @@ class TextKeyboard(
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         updateLangSwitchKey(showLangSwitchKey.getValue())
+        updateCtrlKey(showCtrlKey.getValue())
         showLangSwitchKey.registerOnChangeListener(showLangSwitchKeyListener)
+        showCtrlKey.registerOnChangeListener(showCtrlKeyListener)
         // Ensure layouts are loaded if this keyboard becomes visible again
         loadLayoutsIfNeededAsync()
     }
@@ -308,6 +319,7 @@ class TextKeyboard(
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         showLangSwitchKey.unregisterOnChangeListener(showLangSwitchKeyListener)
+        showCtrlKey.unregisterOnChangeListener(showCtrlKeyListener)
         viewCollectJob?.cancel() // Stop collecting when view is detached
     }
 
@@ -387,19 +399,27 @@ class TextKeyboard(
         }
     }
 
-    private fun switchCtrlState() { // New function to toggle Ctrl state
+    private fun switchCtrlState() {
         ctrlState = !ctrlState
-        updateCtrlButtonIcon() // Call to update visual appearance
+        updateCtrlButtonIcon()
+        // 通知 IME Ctrl 状态变化
+        fcitx.notifyKeyState(KeyState.Ctrl, ctrlState)
     }
 
-    private fun updateCtrlButtonIcon() { // New function for Ctrl visual feedback
-        ctrl.img.apply {
-            imageResource = if (ctrlState) R.drawable.ic_ctrl_on else R.drawable.ic_ctrl_off
+    private fun updateCtrlButtonIcon() {
+        ctrlKey.appearance.let {
+            if (it is Appearance.Image) {
+                it.image = if (ctrlState) R.drawable.ic_ctrl_on else R.drawable.ic_ctrl_off
+            }
         }
     }
 
     private fun updateLangSwitchKey(visible: Boolean) {
         lang.visibility = if (visible) View.VISIBLE else View.GONE
+    }
+
+    private fun updateCtrlKey(visible: Boolean) {
+        ctrl.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
     private fun updateAlphabetKeys() {
