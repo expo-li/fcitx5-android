@@ -241,11 +241,19 @@ class TextKeyboard(
     override fun onAction(action: KeyAction, source: KeyActionListener.Source) {
         var transformed = action
         when (action) {
+            is KeyAction.CtrlAction -> {
+                switchCtrlState()
+            }
             is KeyAction.FcitxKeyAction -> when (source) {
                 KeyActionListener.Source.Keyboard -> {
                     var currentStates = action.states // Get current states
-                    if (ctrlState) { // If Ctrl is active, add Ctrl state
+
+                    // If Ctrl is active, add Ctrl state then deactivate it
+                    if (ctrlState) {
                         currentStates = KeyStates(currentStates.states or KeyState.Ctrl.state)
+                        // Deactivate Ctrl state after this key press
+                        ctrlState = false
+                        updateCtrlButtonIcon()
                     }
 
                     when (capsState) {
@@ -274,7 +282,7 @@ class TextKeyboard(
                 }
             }
             is KeyAction.CapsAction -> switchCapsState(action.lock)
-            is KeyAction.CtrlAction -> switchCtrlState() // Handle CtrlAction
+            // Removed duplicate CtrlAction here
             else -> {}
         }
         super.onAction(transformed, source)
@@ -400,10 +408,12 @@ class TextKeyboard(
     }
 
     private fun updateCtrlButtonIcon() {
-        ctrl.img.imageResource = if (ctrlState) {
-            R.drawable.ic_ctrl_on
-        } else {
-            R.drawable.ic_ctrl_off
+        ctrl.img.apply {
+            imageResource = if (ctrlState) {
+                R.drawable.ic_ctrl_on
+            } else {
+                R.drawable.ic_ctrl_off
+            }
         }
     }
 
