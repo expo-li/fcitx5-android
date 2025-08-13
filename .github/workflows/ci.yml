@@ -78,24 +78,53 @@ jobs:
       - name: Setup Gradle
         uses: gradle/gradle-build-action@v3
 
-      - name: Build Release APK
+      - name: Build APK
         run: |
-          ./gradlew :app:assembleRelease --stacktrace
-          ./gradlew :assembleReleasePlugins --stacktrace
+          if [[ $GITHUB_REF == refs/tags/* ]]; then
+            echo "Building Release version for tag"
+            ./gradlew :app:assembleRelease --stacktrace
+            ./gradlew :assembleReleasePlugins --stacktrace
+          else
+            echo "Building Debug version for branch"
+            ./gradlew :app:assembleDebug --stacktrace --debug
+            ./gradlew :assembleDebugPlugins --stacktrace --debug
+          fi
       
       # move plugin apks to app/build/outputs/apk/release
-      - name: Move plugin APKs
+      - name: Move plugin APKs and prepare artifacts
         shell: bash
         run: |
+          if [[ $GITHUB_REF == refs/tags/* ]]; then
+            BUILD_TYPE="release"
+          else
+            BUILD_TYPE="debug"
+          fi
+
+          # Create directory for all APKs
+          mkdir -p "artifacts/${BUILD_TYPE}"
+          
+          # Move main app APK
+          mv "app/build/outputs/apk/${BUILD_TYPE}"/*.apk "artifacts/${BUILD_TYPE}/"
+          
+          # Move plugin APKs
           for i in $(ls plugin)
           do
             if [ -d "plugin/${i}" ]
             then
-              mv "plugin/${i}/build/outputs/apk/release"/*.apk "app/build/outputs/apk/release/"
+              mv "plugin/${i}/build/outputs/apk/${BUILD_TYPE}"/*.apk "artifacts/${BUILD_TYPE}/"
             fi
           done
+
+          # If debug build, also copy build reports
+          if [[ $BUILD_TYPE == "debug" ]]; then
+            mkdir -p "artifacts/reports"
+            if [ -d "build/reports" ]; then
+              cp -r build/reports/* "artifacts/reports/"
+            fi
+          fi
         
       - name: Sign all App
+        if: startsWith(github.ref, 'refs/tags/')
         uses: kevin-david/zipalign-sign-android-release@v1.1.1
         id: sign_apk
         with:
@@ -107,6 +136,13 @@ jobs:
           zipAlign: true
         env:
           BUILD_TOOLS_VERSION: "31.0.0"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v3
+        with:
+          name: fcitx5-android-${{ matrix.abi }}-${{ github.ref == 'refs/tags/*' && 'release' || 'debug' }}
+          path: artifacts/
+          retention-days: 7
 
       - name: Delete unsigned APKs
         shell: bash
