@@ -72,7 +72,7 @@ class TextKeyboard(
 
         private val _textLayoutJsonMapFlow = MutableStateFlow<Map<String, List<List<KeyJson>>>?>(null)
         val textLayoutJsonMapFlow = _textLayoutJsonMapFlow.asStateFlow()
-        
+
         var ime: InputMethodEntry? = null // Retained from original, usage needs review for async model
 
         @Serializable
@@ -122,12 +122,12 @@ class TextKeyboard(
                 }
             }
         }
-        
+
         // Provides synchronous access to the current map, primarily for getTextLayoutJsonForIme.
         // UI elements should prefer observing the flow.
         private val currentTextLayoutJsonMap: Map<String, List<List<KeyJson>>>?
             get() = _textLayoutJsonMapFlow.value
-        
+
         // This function might be called before the flow has emitted if used very early.
         // Consider making it suspend or handle nullability more explicitly if called from UI layer directly.
         fun getTextLayoutJsonForIme(displayName: String): List<List<KeyJson>>? {
@@ -215,7 +215,7 @@ class TextKeyboard(
     private var punctuationMapping: Map<String, String> = mapOf()
 
     private val ctrlKey by lazy { CtrlKey(R.id.button_ctrl) }
-    
+
     // Coroutine Job for this instance to cancel collection on detach
     private var viewCollectJob: Job? = null
     private val keyboardScope = CoroutineScope(Dispatchers.Main)
@@ -224,7 +224,7 @@ class TextKeyboard(
     init {
         // Trigger initial load
         loadLayoutsIfNeededAsync()
-        
+
         // Observe layout changes - This might be better in onAttach if ime is not ready here
         // However, onInputMethodUpdate will also trigger updateAlphabetKeys
     }
@@ -280,11 +280,6 @@ class TextKeyboard(
         super.onAction(transformed, source)
     }
 
-    private fun switchCtrlState() { // New function to toggle Ctrl state
-        ctrlState = !ctrlState
-        updateCtrlButtonIcon()
-    }
-
     override fun onAttach() {
         super.onAttach() // Call super if BaseKeyboard has onAttach
         capsState = CapsState.None
@@ -293,7 +288,7 @@ class TextKeyboard(
         updateCtrlButtonIcon() // Update Ctrl button icon on attach
         // Initial update using currently available data (might be null/empty if not loaded)
         updateAlphabetKeys()
-        
+
         // Start collecting layout updates
         viewCollectJob?.cancel() // Cancel previous job if any
         viewCollectJob = keyboardScope.launch {
@@ -315,7 +310,7 @@ class TextKeyboard(
         // Ensure layouts are loaded if this keyboard becomes visible again
         loadLayoutsIfNeededAsync()
     }
-    
+
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         showLangSwitchKey.unregisterOnChangeListener(showLangSwitchKeyListener)
@@ -335,7 +330,7 @@ class TextKeyboard(
     override fun onInputMethodUpdate(imeUpdate: InputMethodEntry) {
         // Update companion object's ime. This static reference might need careful handling
         // if multiple TextKeyboard instances could exist with different IMEs.
-        TextKeyboard.ime = imeUpdate 
+        TextKeyboard.ime = imeUpdate
         Log.d(TAG, "Input method updated to: ${imeUpdate.uniqueName}. Refreshing alphabet keys.")
         updateAlphabetKeys() // This will now use the async-loaded layout
         space.mainText.text = buildString {
@@ -402,15 +397,13 @@ class TextKeyboard(
     private fun switchCtrlState() {
         ctrlState = !ctrlState
         updateCtrlButtonIcon()
-        // 通知 IME Ctrl 状态变化
-        fcitx.notifyKeyState(KeyState.Ctrl, ctrlState)
     }
 
     private fun updateCtrlButtonIcon() {
-        ctrlKey.appearance.let {
-            if (it is Appearance.Image) {
-                it.image = if (ctrlState) R.drawable.ic_ctrl_on else R.drawable.ic_ctrl_off
-            }
+        ctrl.img.imageResource = if (ctrlState) {
+            R.drawable.ic_ctrl_on
+        } else {
+            R.drawable.ic_ctrl_off
         }
     }
 
@@ -424,14 +417,14 @@ class TextKeyboard(
 
     private fun updateAlphabetKeys() {
         // Use TextKeyboard.ime as it's updated by onInputMethodUpdate
-        val currentIme = TextKeyboard.ime 
+        val currentIme = TextKeyboard.ime
         if (currentIme == null) {
             Log.w(TAG, "Cannot update alphabet keys, IME is null.")
             // Optionally, clear keys or set to a default state
             // textKeys.forEach { it.mainText.text = "" }
             return
         }
-        
+
         // getTextLayoutJsonForIme now gets data from the flow's current value (potentially null)
         val layoutJson = getTextLayoutJsonForIme(currentIme.uniqueName)
 
@@ -441,24 +434,24 @@ class TextKeyboard(
                 if (keyView.def !is KeyDef.Appearance.AltText) return@forEach // Assuming def is set
                 val keyJson = layoutJson.flatten().find { key -> key.main == keyView.def.character }
                 val displayText = if (keyJson != null ) {
-                  DisplayTextResolver.resolve(
-                    keyJson.displayText,
-                    currentIme.subMode?.label ?: "",
-                    keyJson.main ?: "" // Fallback to main if displayText logic returns nothing useful
-                  )
+                    DisplayTextResolver.resolve(
+                        keyJson.displayText,
+                        currentIme.subMode?.label ?: "",
+                        keyJson.main ?: "" // Fallback to main if displayText logic returns nothing useful
+                    )
                 } else {
-                  keyView.def.character // Fallback to original def character
+                    keyView.def.character // Fallback to original def character
                 }
 
                 keyView.mainText.text = displayText.let { str ->
                     if (str.isEmpty()) keyView.def.character // further fallback if display text ends up empty
                     else if (keepLettersUppercase) {
-                      keyJson?.main?.uppercase() ?: str.uppercase()
+                        keyJson?.main?.uppercase() ?: str.uppercase()
                     } else {
-                      when(capsState) {
-                        CapsState.None -> str.lowercase()
-                        else -> str.uppercase()
-                      }
+                        when(capsState) {
+                            CapsState.None -> str.lowercase()
+                            else -> str.uppercase()
+                        }
                     }
                 }
             }
@@ -467,10 +460,10 @@ class TextKeyboard(
             Log.d(TAG, "No custom layout for ${currentIme.uniqueName}, using default key definitions.")
             textKeys.forEach { keyView ->
                 if (keyView.def !is KeyDef.Appearance.AltText) return@forEach
-                 // Ensure def.displayText is not null, provide fallback
+                // Ensure def.displayText is not null, provide fallback
                 val originalDisplayText = keyView.def.displayText ?: keyView.def.character ?: ""
                 if (originalDisplayText.length == 1 && originalDisplayText[0].isLetter()) {
-                     keyView.mainText.text = if (keepLettersUppercase) originalDisplayText.uppercase() else transformAlphabet(originalDisplayText)
+                    keyView.mainText.text = if (keepLettersUppercase) originalDisplayText.uppercase() else transformAlphabet(originalDisplayText)
                 } else {
                     keyView.mainText.text = originalDisplayText // Use as is if not a single letter
                 }

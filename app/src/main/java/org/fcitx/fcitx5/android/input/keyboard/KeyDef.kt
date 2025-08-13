@@ -7,7 +7,7 @@ package org.fcitx.fcitx5.android.input.keyboard
 import android.graphics.Typeface
 import androidx.annotation.DrawableRes
 import org.fcitx.fcitx5.android.data.InputFeedbacks
-
+import org.fcitx.fcitx5.android.R
 open class KeyDef(
     val appearance: Appearance,
     val behaviors: Set<Behavior>,
@@ -126,23 +126,13 @@ open class KeyDef(
     }
 }
 
-import org.fcitx.fcitx5.android.R
-
-class CtrlKey : KeyDef(
+class CtrlKey(viewId: Int = R.id.button_ctrl) : KeyDef(
     appearance = Appearance.Image(
-        image = R.drawable.ic_ctrl_off,
-        contentDescription = "Ctrl",
+        src = R.drawable.ic_ctrl_off,
         percentWidth = 0.15f,
-        variant = Appearance.Variant.Alternative
+        variant = Appearance.Variant.Alternative,
+        viewId = viewId
     ),
     behaviors = setOf(Behavior.Press(KeyAction.CtrlAction)),
     popup = null
-) {
-    constructor() : this(R.id.button_ctrl)
-    
-    constructor(
-        viewId: Int
-    ) : this() {
-        appearance.viewId = viewId
-    }
-}
+)
