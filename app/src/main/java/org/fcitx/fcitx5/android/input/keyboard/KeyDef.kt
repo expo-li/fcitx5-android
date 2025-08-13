@@ -125,3 +125,27 @@ open class KeyDef(
         }
     }
 }
+
+import org.fcitx.fcitx5.android.R
+
+class CtrlKey(
+    percentWidth: Float = 0.1f,
+    variant: Appearance.Variant = Appearance.Variant.Normal,
+    border: Appearance.Border = Appearance.Border.Default,
+    margin: Boolean = true,
+    viewId: Int = R.id.button_ctrl,
+    soundEffect: InputFeedbacks.SoundEffect = InputFeedbacks.SoundEffect.Standard
+) : KeyDef(
+    appearance = Appearance.Text(
+        displayText = "Ctrl",
+        textSize = 16f, // Adjust as needed
+        percentWidth = percentWidth,
+        variant = variant,
+        border = border,
+        margin = margin,
+        viewId = R.id.button_ctrl,
+        soundEffect = soundEffect
+    ),
+    behaviors = setOf(Behavior.Press(KeyAction.CtrlAction)),
+    popup = null
+)

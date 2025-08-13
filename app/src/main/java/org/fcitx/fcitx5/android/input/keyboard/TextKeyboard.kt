@@ -183,6 +183,7 @@ class TextKeyboard(
     }
 
     val caps: ImageKeyView by lazy { findViewById(R.id.button_caps) }
+    val ctrl: ImageKeyView by lazy { findViewById(R.id.button_ctrl) } // Added for Ctrl key visual feedback
     val backspace: ImageKeyView by lazy { findViewById(R.id.button_backspace) }
     val quickphrase: ImageKeyView by lazy { findViewById(R.id.button_quickphrase) }
     val lang: ImageKeyView by lazy { findViewById(R.id.button_lang) }
@@ -203,6 +204,7 @@ class TextKeyboard(
     }
 
     private var capsState: CapsState = CapsState.None
+    private var ctrlState: Boolean = false // Added ctrlState
     private var punctuationMapping: Map<String, String> = mapOf()
     
     // Coroutine Job for this instance to cancel collection on detach
@@ -232,21 +234,26 @@ class TextKeyboard(
         when (action) {
             is KeyAction.FcitxKeyAction -> when (source) {
                 KeyActionListener.Source.Keyboard -> {
+                    var currentStates = action.states // Get current states
+                    if (ctrlState) { // If Ctrl is active, add Ctrl state
+                        currentStates = KeyStates(currentStates.states or KeyState.Ctrl.state)
+                    }
+
                     when (capsState) {
                         CapsState.None -> {
-                            transformed = action.copy(act = action.act.lowercase())
+                            transformed = action.copy(act = action.act.lowercase(), states = currentStates) // Pass updated states
                         }
                         CapsState.Once -> {
                             transformed = action.copy(
                                 act = action.act.uppercase(),
-                                states = KeyStates(KeyState.Virtual, KeyState.Shift)
+                                states = KeyStates(currentStates.states or KeyState.Shift.state) // Add Shift state
                             )
                             switchCapsState()
                         }
                         CapsState.Lock -> {
                             transformed = action.copy(
                                 act = action.act.uppercase(),
-                                states = KeyStates(KeyState.Virtual, KeyState.CapsLock)
+                                states = KeyStates(currentStates.states or KeyState.CapsLock.state) // Add CapsLock state
                             )
                         }
                     }
@@ -258,15 +265,23 @@ class TextKeyboard(
                 }
             }
             is KeyAction.CapsAction -> switchCapsState(action.lock)
+            is KeyAction.CtrlAction -> switchCtrlState() // Handle CtrlAction
             else -> {}
         }
         super.onAction(transformed, source)
     }
 
+    private fun switchCtrlState() { // New function to toggle Ctrl state
+        ctrlState = !ctrlState
+        // TODO: Update Ctrl key visual appearance
+    }
+
     override fun onAttach() {
         super.onAttach() // Call super if BaseKeyboard has onAttach
         capsState = CapsState.None
+        ctrlState = false // Ensure Ctrl state is off on attach
         updateCapsButtonIcon()
+        updateCtrlButtonIcon() // Update Ctrl button icon on attach
         // Initial update using currently available data (might be null/empty if not loaded)
         updateAlphabetKeys()
         
@@ -318,6 +333,10 @@ class TextKeyboard(
         if (capsState != CapsState.None) {
             switchCapsState() // Reset caps state on IME change
         }
+        if (ctrlState) { // Reset ctrl state on IME change
+            switchCtrlState()
+        }
+        updateCtrlButtonIcon() // Update Ctrl button icon after state reset
     }
 
     private fun transformPopupPreview(c: String): String {
@@ -365,6 +384,17 @@ class TextKeyboard(
                 CapsState.Once -> R.drawable.ic_capslock_once
                 CapsState.Lock -> R.drawable.ic_capslock_lock
             }
+        }
+    }
+
+    private fun switchCtrlState() { // New function to toggle Ctrl state
+        ctrlState = !ctrlState
+        updateCtrlButtonIcon() // Call to update visual appearance
+    }
+
+    private fun updateCtrlButtonIcon() { // New function for Ctrl visual feedback
+        ctrl.img.apply {
+            imageResource = if (ctrlState) R.drawable.ic_ctrl_on else R.drawable.ic_ctrl_off
         }
     }
 
