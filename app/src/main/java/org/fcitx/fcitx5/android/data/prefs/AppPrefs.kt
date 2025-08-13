@@ -175,6 +175,9 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             LangSwitchBehavior.Enumerate
         ) { showLangSwitchKey.getValue() }
 
+        val showCtrlKey =
+            switch(R.string.show_ctrl_key, "show_ctrl_key", false)
+
         val keyboardHeightPercent: ManagedPreference.PInt
         val keyboardHeightPercentLandscape: ManagedPreference.PInt
 

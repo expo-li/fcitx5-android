@@ -8,6 +8,7 @@
     <string name="addons">附加组件</string>
     <string name="conf">配置</string>
     <string name="global_options">全局选项</string>
+    <string name="show_ctrl_key">显示 Ctrl 键</string>
     <string name="behavior">行为</string>
     <string name="advanced">高级</string>
     <string name="ignore_sys_cursor">忽略系统光标位置</string>
