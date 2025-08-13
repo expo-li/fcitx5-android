@@ -80,8 +80,8 @@ jobs:
 
       - name: Build Release APK
         run: |
-          ./gradlew :app:assembleRelease
-          ./gradlew :assembleReleasePlugins
+          ./gradlew :app:assembleRelease --stacktrace
+          ./gradlew :assembleReleasePlugins --stacktrace
       
       # move plugin apks to app/build/outputs/apk/release
       - name: Move plugin APKs
